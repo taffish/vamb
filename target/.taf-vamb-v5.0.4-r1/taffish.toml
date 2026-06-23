@@ -1,0 +1,49 @@
+[package]
+name = "vamb"
+kind = "tool"
+version = "5.0.4"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[meta]
+domain = "bio"
+categories = ["metagenomics", "binning", "deep-learning", "taxonomy", "assembly"]
+keywords = ["VAMB", "TaxVamb", "Taxometer", "AVAMB", "recluster", "metagenomic-binning", "MAG", "VAE", "abundance", "composition", "PyTorch"]
+description = "Variational autoencoder based metagenomic binning and taxonomy refinement."
+
+[repository]
+url = "https://github.com/taffish/vamb"
+
+[command]
+name = "taf-vamb"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/vamb:5.0.4-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64"
+
+[upstream]
+name = "Vamb"
+type = "github"
+repo = "RasmussenLab/vamb"
+homepage = "https://github.com/RasmussenLab/vamb"
+manual = "https://vamb.readthedocs.io/en/latest/"
+release_url = "https://github.com/RasmussenLab/vamb/releases/tag/v5.0.4"
+downloads = "bioconda::vamb=5.0.4; pypi::vamb==5.0.4; https://github.com/RasmussenLab/vamb/archive/refs/tags/v5.0.4.tar.gz"
+version = "5.0.4"
+license = "MIT"
+citation = "Nissen et al. 2021, VAMB: Variational Autoencoders for Metagenomic Binning; TaxVamb and Taxometer publications documented upstream"
+doi = "10.1038/s41587-020-00777-4; 10.1038/s41587-026-03098-0; 10.1038/s41467-024-52771-y; 10.1038/s42003-023-05452-3"
+watch = "tags"
+strip_prefix = "v"
+
+[smoke]
+backend = "docker"
+timeout = 180
+exist = ["vamb", "vamb-concatenate", "vamb-merge-aemb", "python", "sh", "grep", "find", "gzip"]
+test = ["python -c 'import importlib.metadata as md; import vamb, torch, pycoverm, pyhmmer, pyrodigal, vambcore, networkx, sklearn, dadaptation, loguru; assert md.version(\"vamb\") == \"5.0.4\"; print(md.version(\"vamb\"))' | grep -Fx '5.0.4' >/dev/null", "vamb --version 2>&1 | grep -F '5.0.4' >/dev/null && vamb --help 2>&1 | grep -F 'bin' >/dev/null && vamb bin --help 2>&1 | grep -F 'default' >/dev/null && vamb bin default --help 2>&1 | grep -F -- '--abundance_tsv' >/dev/null && vamb bin taxvamb --help 2>&1 | grep -F -- '--taxonomy' >/dev/null && vamb bin avamb --help 2>&1 | grep -F -- '--abundance_tsv' >/dev/null && vamb taxometer --help 2>&1 | grep -F -- '--taxonomy' >/dev/null && vamb recluster --help 2>&1 | grep -F -- '--latent_path' >/dev/null", "vamb-concatenate --help 2>&1 | grep -F 'Creates the input FASTA file' >/dev/null && vamb-merge-aemb --help 2>&1 | grep -F 'Merge output files' >/dev/null", "/opt/vamb/share/testdata/vamb-smoke-helpers.sh"]
