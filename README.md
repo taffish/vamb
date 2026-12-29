@@ -1,63 +1,55 @@
-# vamb
+# Vamb
 
-`vamb` packages [Vamb](https://github.com/RasmussenLab/vamb) for TAFFISH.
+Vamb groups metagenomic contigs into genome bins and refines taxonomic assignments.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `vamb`
-- command: `taf-vamb`
-- kind: `tool`
-- version: `5.0.4-r1`
-- license: Apache-2.0 for TAFFISH packaging
-- upstream: <https://github.com/RasmussenLab/vamb>
+**TAFFISH Tool** · `vamb` · `5.0.4-r1` · [Upstream](https://github.com/RasmussenLab/vamb) · [TAFFISH Hub](https://taffish.github.io/en/apps/vamb/5.0.4-r1/)
 
-## What This App Packages
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-Vamb is a family of metagenomic binners that combines sequence composition and
-abundance in variational autoencoder based models. The upstream package includes
-the original Vamb binner, TaxVamb, Taxometer, AVAMB compatibility mode,
-reclustering, and helper scripts for preparing concatenated FASTA and
-abundance TSV inputs.
+## Installation
 
-This TAFFISH image installs Vamb `5.0.4` from Bioconda, records the resolved
-Conda package set, and copies the upstream `src/concatenate.py` and
-`src/merge_aemb.py` helper scripts from the verified PyPI source distribution.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-## Scope
+Container platforms: `linux/amd64`.
 
-This app supports:
+```sh
+taf update
+taf install vamb 5.0.4-r1
+```
 
-- `vamb bin default` for the standard Vamb binner
-- `vamb bin taxvamb` for taxonomy-aware binning
-- `vamb taxometer` for refining taxonomy predictions
-- `vamb bin avamb` for the upstream hidden/obsolete AVAMB compatibility mode
-- `vamb recluster` for marker-guided reclustering
-- helper commands `vamb-concatenate` and `vamb-merge-aemb`
-- abundance input from TSV, NPZ, sorted BAM files, or a BAM directory as
-  supported by upstream Vamb/pycoverm
+## Data and Databases
 
-This app does not:
+<details>
+<summary>Resources, Databases, and Platform</summary>
 
-- run assembly, read mapping, `strobealign --aemb`, `mmseqs taxonomy`,
-  samtools preprocessing, or MAG quality assessment for the user
-- bundle example data, taxonomy databases, MMseqs databases, or reference data
-- provide a CUDA/GPU PyTorch runtime; the packaged image is CPU oriented
-- claim native `linux/arm64` support
-- expose `vamb taxonomy_benchmark`; that command is not present in the
-  packaged Vamb `5.0.4` release CLI, although current development
-  documentation may mention it
+No production database is bundled. Vamb consumes user-provided contigs,
+abundances, BAMs, and taxonomy annotations. Upstream workflows often use
+SPAdes or another assembler, `strobealign --aemb` or BAM mapping, and
+`mmseqs taxonomy` or another taxonomy workflow before running Vamb; those
+tools are intentionally outside this app.
 
-## Container Contents
+The image is declared as native `linux/amd64` only. `src/main.taf` requests
+`--platform linux/amd64` for Docker and Podman, so Apple Silicon and other
+arm64 hosts can still run it through container emulation when the backend
+supports that mode.
 
-- `vamb`: main upstream command
-- `vamb-concatenate`: wrapper for upstream `src/concatenate.py`
-- `vamb-merge-aemb`: wrapper for upstream `src/merge_aemb.py`
-- Python runtime with Vamb, PyTorch, pycoverm, pyhmmer, pyrodigal, vambcore,
-  NumPy, scikit-learn, networkx, dadaptation, loguru, and their dependencies
+The packaged runtime is CPU oriented. Upstream `--cuda` requires a CUDA-capable
+PyTorch build, GPU hardware, and backend-specific GPU runtime options; use a
+custom image for that path.
 
-The file `/opt/vamb/share/doc/vamb/conda-packages.txt` records the exact Conda
-package set resolved during image build. `/opt/vamb/share/doc/vamb/source.txt`
-records the upstream tag, runtime source, PyPI source archive, and SHA256.
+</details>
+
+## Quick Start
+
+Supply matching `contigs.fna.gz` and `abundance.tsv`. Use a new `vambout` directory.
+
+```sh
+taf-vamb-v5.0.4-r1 vamb bin default  --outdir vambout  --fasta contigs.fna.gz  --abundance_tsv abundance.tsv  -p 8
+```
+
+Inspect the bin assignments under `vambout/`.
 
 ## Usage
 
@@ -113,7 +105,7 @@ Merge `strobealign --aemb` outputs:
 taf-vamb vamb-merge-aemb aemb/ abundance.tsv
 ```
 
-## Command Mode
+### Command Mode
 
 TAFFISH tool apps normally support automatic command mode. For non-option
 leading commands, `taf-vamb vamb ...` runs the `vamb` executable inside the
@@ -133,7 +125,17 @@ taf-vamb vamb recluster ...
 
 Do not write `taf-vamb bin default ...`; `bin` is not a container executable.
 
-## Inputs
+### TAFFISH help
+
+```sh
+taf-vamb-v5.0.4-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/vamb/5.0.4-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs
 
 | Input | Meaning | Notes |
 | --- | --- | --- |
@@ -146,31 +148,92 @@ Do not write `taf-vamb bin default ...`; `bin` is not a container executable.
 | `--markers`, `--hmm_path` | marker information | used by `vamb recluster` |
 | `--latent_path`, `--clusters_path` | prior Vamb outputs | used by `vamb recluster` |
 
-## Output Notes
+### Output Notes
 
 Vamb creates the requested `--outdir` and refuses to overwrite an existing
 directory. Typical outputs include parsed `composition.npz`, parsed
 `abundance.npz`, latent/model artifacts depending on the command, `log.txt`,
 and optional FASTA bins under `bins/` when `--minfasta` is used.
 
-## Resources, Databases, and Platform
+## Technical Details
 
-No production database is bundled. Vamb consumes user-provided contigs,
-abundances, BAMs, and taxonomy annotations. Upstream workflows often use
-SPAdes or another assembler, `strobealign --aemb` or BAM mapping, and
-`mmseqs taxonomy` or another taxonomy workflow before running Vamb; those
-tools are intentionally outside this app.
+Release: [v5.0.4-r1](https://github.com/taffish/vamb/tree/v5.0.4-r1) · [Package manifest](https://github.com/taffish/vamb/blob/69ef85ae1466de6acd1443971564870f18b8f1af/taffish.toml) · Image: `ghcr.io/taffish/vamb:5.0.4-r1`
 
-The image is declared as native `linux/amd64` only. `src/main.taf` requests
-`--platform linux/amd64` for Docker and Podman, so Apple Silicon and other
-arm64 hosts can still run it through container emulation when the backend
-supports that mode.
+<details>
+<summary>Package overview</summary>
 
-The packaged runtime is CPU oriented. Upstream `--cuda` requires a CUDA-capable
-PyTorch build, GPU hardware, and backend-specific GPU runtime options; use a
-custom image for that path.
+`vamb` packages [Vamb](https://github.com/RasmussenLab/vamb) for TAFFISH.
 
-## Boundaries
+Package identity:
+
+- name: `vamb`
+- command: `taf-vamb`
+- kind: `tool`
+- version: `5.0.4-r1`
+- license: Apache-2.0 for TAFFISH packaging
+- upstream: <https://github.com/RasmussenLab/vamb>
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+Vamb is a family of metagenomic binners that combines sequence composition and
+abundance in variational autoencoder based models. The upstream package includes
+the original Vamb binner, TaxVamb, Taxometer, AVAMB compatibility mode,
+reclustering, and helper scripts for preparing concatenated FASTA and
+abundance TSV inputs.
+
+This TAFFISH image installs Vamb `5.0.4` from Bioconda, records the resolved
+Conda package set, and copies the upstream `src/concatenate.py` and
+`src/merge_aemb.py` helper scripts from the verified PyPI source distribution.
+
+</details>
+
+<details>
+<summary>Scope</summary>
+
+This app supports:
+
+- `vamb bin default` for the standard Vamb binner
+- `vamb bin taxvamb` for taxonomy-aware binning
+- `vamb taxometer` for refining taxonomy predictions
+- `vamb bin avamb` for the upstream hidden/obsolete AVAMB compatibility mode
+- `vamb recluster` for marker-guided reclustering
+- helper commands `vamb-concatenate` and `vamb-merge-aemb`
+- abundance input from TSV, NPZ, sorted BAM files, or a BAM directory as
+  supported by upstream Vamb/pycoverm
+
+This app does not:
+
+- run assembly, read mapping, `strobealign --aemb`, `mmseqs taxonomy`,
+  samtools preprocessing, or MAG quality assessment for the user
+- bundle example data, taxonomy databases, MMseqs databases, or reference data
+- provide a CUDA/GPU PyTorch runtime; the packaged image is CPU oriented
+- claim native `linux/arm64` support
+- expose `vamb taxonomy_benchmark`; that command is not present in the
+  packaged Vamb `5.0.4` release CLI, although current development
+  documentation may mention it
+
+</details>
+
+<details>
+<summary>Container Contents</summary>
+
+- `vamb`: main upstream command
+- `vamb-concatenate`: wrapper for upstream `src/concatenate.py`
+- `vamb-merge-aemb`: wrapper for upstream `src/merge_aemb.py`
+- Python runtime with Vamb, PyTorch, pycoverm, pyhmmer, pyrodigal, vambcore,
+  NumPy, scikit-learn, networkx, dadaptation, loguru, and their dependencies
+
+The file `/opt/vamb/share/doc/vamb/conda-packages.txt` records the exact Conda
+package set resolved during image build. `/opt/vamb/share/doc/vamb/source.txt`
+records the upstream tag, runtime source, PyPI source archive, and SHA256.
+
+</details>
+
+<details>
+<summary>Boundaries</summary>
 
 The smoke test is intentionally small and offline. It validates the installed
 Python modules, Vamb version/help, major command help, and the two packaged
@@ -182,6 +245,23 @@ validate biological accuracy on real metagenomes.
 `vamb-concatenate` and `vamb-merge-aemb` are convenience wrappers around
 upstream helper scripts. They do not replace the upstream documentation for
 input naming, binsplitting, reference hash checking, or taxonomy preparation.
+
+</details>
+
+<details>
+<summary>Testing</summary>
+
+The smoke test covers:
+
+- Vamb `5.0.4` package identity and import of core Python dependencies
+- upstream `vamb --version`, top-level help, `bin`, `bin default`, `bin taxvamb`,
+  hidden `bin avamb`, `taxometer`, and `recluster` help
+- helper command help for `vamb-concatenate` and `vamb-merge-aemb`
+- tiny synthetic FASTA concatenation and `--aemb` abundance merge
+
+It does not replace full scientific validation on production datasets.
+
+</details>
 
 ## Troubleshooting
 
@@ -195,19 +275,11 @@ input naming, binsplitting, reference hash checking, or taxonomy preparation.
 - If running on an arm64 host, use Docker or Podman with amd64 emulation; this
   app is not published as native linux/arm64.
 
-## Testing
-
-The smoke test covers:
-
-- Vamb `5.0.4` package identity and import of core Python dependencies
-- upstream `vamb --version`, top-level help, `bin`, `bin default`, `bin taxvamb`,
-  hidden `bin avamb`, `taxometer`, and `recluster` help
-- helper command help for `vamb-concatenate` and `vamb-merge-aemb`
-- tiny synthetic FASTA concatenation and `--aemb` abundance merge
-
-It does not replace full scientific validation on production datasets.
-
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: MIT.
 
 TAFFISH app packaging: Apache-2.0.
 
@@ -218,3 +290,7 @@ to upstream guidance. Key upstream publications include:
 - TaxVamb: <https://doi.org/10.1038/s41587-026-03098-0>
 - Taxometer: <https://doi.org/10.1038/s41467-024-52771-y>
 - AVAMB: <https://doi.org/10.1038/s42003-023-05452-3>
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
