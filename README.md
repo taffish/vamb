@@ -8,6 +8,15 @@ Vamb groups metagenomic contigs into genome bins and refines taxonomic assignmen
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**Vamb 5.0.4** is a Linux amd64 CPU build. Select the program after the TAFFISH launcher.
+
+- `vamb` provides binning and taxonomy tools through subcommands such as `bin`, `taxometer` and `recluster`.
+- `vamb-concatenate` combines assembly FASTA files. `vamb-merge-aemb` merges abundance estimates from strobealign.
+
+GPU execution requires a separate build.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
